@@ -1,0 +1,36 @@
+# Safe Support Chatbot
+
+A customer-support chatbot that answers from approved help-center content, applies safety guardrails, cites sources, and escalates uncertain conversations to a human.
+
+## Current status
+
+Project foundation is in place. The next milestone is document ingestion and retrieval with ChromaDB.
+
+## Planned capabilities
+
+- Retrieval-Augmented Generation (RAG)
+- Source citations
+- Off-topic, unsafe, and privacy-request blocking
+- Prompt-injection resistance
+- Confidence-based human handoff
+- FastAPI backend
+- Automated evaluation and safety tests
+
+## Local setup
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -e ".[dev]"
+Copy-Item .env.example .env
+uvicorn app.main:app --reload
+```
+
+## API
+
+- `GET /health` — service health check
+- `POST /chat` — chatbot request endpoint
+
+## Safety note
+
+This project is designed to answer only from an approved support knowledge base. It should not be used for production customer data until security, privacy, and evaluation requirements are completed.
