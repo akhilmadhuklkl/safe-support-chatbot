@@ -4,6 +4,9 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from app.guardrails import check_input
+from app.config import Settings, get_settings
+from app.generation import ResponseGenerator
+from app.output_guardrails import check_output
 from app.retrieval import KeywordRetriever, SearchResult, build_offline_retriever
 
 
@@ -11,10 +14,16 @@ from app.retrieval import KeywordRetriever, SearchResult, build_offline_retrieve
 class Chatbot:
     retriever: KeywordRetriever
     confidence_threshold: float = 0.15
+    generator: ResponseGenerator | None = None
 
     @classmethod
     def from_directory(cls, source_directory: Path) -> "Chatbot":
-        return cls(build_offline_retriever(source_directory))
+        settings = get_settings()
+        return cls(
+            build_offline_retriever(source_directory),
+            confidence_threshold=0.15,
+            generator=ResponseGenerator(settings),
+        )
 
     def answer(self, message: str) -> dict:
         decision = check_input(message)
@@ -38,17 +47,24 @@ class Chatbot:
             }
 
         best = results[0]
+        generator = self.generator or ResponseGenerator(Settings())
+        generated_answer = generator.generate(message, best)
+        output = check_output(generated_answer, best)
+        if not output.allowed:
+            return {
+                "answer": output.answer,
+                "sources": [],
+                "confidence": min(best.score, 1.0),
+                "should_handoff": True,
+                "handoff_reason": output.reason,
+            }
         return {
-            "answer": self._answer_from_source(best),
+            "answer": output.answer,
             "sources": [{"title": best.title, "url": best.url}],
             "confidence": min(best.score, 1.0),
             "should_handoff": False,
             "handoff_reason": None,
         }
-
-    @staticmethod
-    def _answer_from_source(result: SearchResult) -> str:
-        return f"According to the {result.title} help article:\n\n{result.content}"
 
     @staticmethod
     def _refusal(reason: str | None) -> str:

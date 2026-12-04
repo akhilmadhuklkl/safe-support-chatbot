@@ -19,3 +19,10 @@ def test_hands_off_when_retrieval_is_weak() -> None:
 
     assert result["should_handoff"] is True
     assert result["handoff_reason"] == "off_topic"
+
+
+def test_generated_response_is_source_grounded() -> None:
+    result = CHATBOT.answer("How do I cancel my subscription?")
+
+    assert result["should_handoff"] is False
+    assert "Refunds and Cancellations" in result["answer"]
