@@ -31,6 +31,14 @@ uvicorn app.main:app --reload
 - `GET /health` — service health check
 - `POST /chat` — chatbot request endpoint
 
+## Build the local knowledge index
+
+```powershell
+python -m scripts.ingest_documents
+```
+
+This currently writes a metadata-preserving JSONL index to `storage/chunks.jsonl`. The next retrieval milestone will load this content into ChromaDB and add embeddings.
+
 ## Safety note
 
 This project is designed to answer only from an approved support knowledge base. It should not be used for production customer data until security, privacy, and evaluation requirements are completed.

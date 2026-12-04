@@ -8,5 +8,6 @@ __pycache__/
 !.env.example
 storage/chroma/
 storage/logs/
+storage/chunks.jsonl
 *.db
 .DS_Store
