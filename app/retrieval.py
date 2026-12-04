@@ -43,6 +43,8 @@ class KeywordRetriever:
         scored: list[tuple[float, ArticleChunk]] = []
         total = max(len(self._chunks), 1)
         for chunk in self._chunks:
+            if len(chunk.content) < 40 and chunk.section == chunk.title:
+                continue
             chunk_tokens = set(_tokens(f"{chunk.title} {chunk.section or ''} {chunk.content}"))
             overlap = query_tokens & chunk_tokens
             if not overlap:

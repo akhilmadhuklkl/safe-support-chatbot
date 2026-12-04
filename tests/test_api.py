@@ -13,9 +13,9 @@ def test_health_check() -> None:
     assert response.json() == {"status": "ok"}
 
 
-def test_chat_is_safe_before_knowledge_base_is_ready() -> None:
+def test_chat_returns_retrieved_support_answer() -> None:
     response = client.post("/chat", json={"message": "How do I reset my password?"})
 
     assert response.status_code == 200
-    assert response.json()["should_handoff"] is True
-    assert response.json()["confidence"] == 0.0
+    assert response.json()["should_handoff"] is False
+    assert response.json()["sources"][0]["title"] == "Password Reset"
