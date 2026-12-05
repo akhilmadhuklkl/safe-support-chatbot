@@ -29,6 +29,7 @@ uvicorn app.main:app --reload
 ## API
 
 - `GET /health` — service health check
+- `GET /metrics` — in-memory request and quality metrics
 - `POST /chat` — chatbot request endpoint
 
 ## Build the local knowledge index

@@ -17,5 +17,13 @@ def test_chat_returns_retrieved_support_answer() -> None:
     response = client.post("/chat", json={"message": "How do I reset my password?"})
 
     assert response.status_code == 200
+    assert response.json()["request_id"]
     assert response.json()["should_handoff"] is False
     assert response.json()["sources"][0]["title"] == "Password Reset"
+
+
+def test_metrics_endpoint_reports_chat_requests() -> None:
+    response = client.get("/metrics")
+
+    assert response.status_code == 200
+    assert "chat_requests" in response.json()
