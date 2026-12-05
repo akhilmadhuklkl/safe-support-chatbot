@@ -10,7 +10,7 @@ def test_health_check() -> None:
     response = client.get("/health")
 
     assert response.status_code == 200
-    assert response.json() == {"status": "ok"}
+    assert response.json() == {"status": "ok", "service": "safe-support-chatbot"}
 
 
 def test_chat_returns_retrieved_support_answer() -> None:
@@ -42,3 +42,19 @@ def test_security_headers_are_present() -> None:
 
     assert response.headers["x-content-type-options"] == "nosniff"
     assert response.headers["x-frame-options"] == "DENY"
+
+
+def test_readiness_reports_knowledge_base() -> None:
+    response = client.get("/ready")
+
+    assert response.status_code == 200
+    assert response.json()["status"] == "ready"
+    assert response.json()["articles"] >= 2
+
+
+def test_validation_errors_use_safe_error_shape() -> None:
+    response = client.post("/chat", json={"message": ""})
+
+    assert response.status_code == 422
+    assert response.json()["error"] == "invalid_request"
+    assert response.json()["request_id"]

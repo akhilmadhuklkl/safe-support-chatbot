@@ -29,11 +29,14 @@ uvicorn app.main:app --reload
 ## API
 
 - `GET /health` — service health check
+- `GET /ready` — readiness check for the knowledge base
 - `GET /metrics` — in-memory request and quality metrics
 - `POST /chat` — chatbot request endpoint
 - `GET /` — browser-based interactive chat interface
 
 Security defaults include strict response headers, bounded configuration values, and masking of common sensitive data before it enters conversation memory or handoff summaries.
+
+API failures return a stable error shape with a request ID. Internal exception details are kept in server logs and are never returned to clients.
 
 ## Build the local knowledge index
 
