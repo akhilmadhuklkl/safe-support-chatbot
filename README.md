@@ -4,9 +4,9 @@ A customer-support chatbot that answers from approved help-center content, appli
 
 ## Current status
 
-Project foundation is in place. The next milestone is document ingestion and retrieval with ChromaDB.
+Core implementation is complete and covered by automated tests. The project has an offline retriever and an optional ChromaDB adapter for environments that support its native dependencies.
 
-## Planned capabilities
+## Capabilities
 
 - Retrieval-Augmented Generation (RAG)
 - Source citations
@@ -46,7 +46,7 @@ GitHub Actions runs the test suite on every push and pull request for Python 3.1
 python -m scripts.ingest_documents
 ```
 
-This currently writes a metadata-preserving JSONL index to `storage/chunks.jsonl`. The next retrieval milestone will load this content into ChromaDB and add embeddings.
+This writes a metadata-preserving JSONL index to `storage/chunks.jsonl`.
 
 ## Index with ChromaDB
 
@@ -70,3 +70,5 @@ The evaluator runs 20 normal and 20 tricky questions and reports answer accuracy
 ## Safety note
 
 This project is designed to answer only from an approved support knowledge base. It should not be used for production customer data until security, privacy, and evaluation requirements are completed.
+
+See [docs/architecture.md](docs/architecture.md) for the system design and [docs/demo.md](docs/demo.md) for example conversations and evaluation commands.
