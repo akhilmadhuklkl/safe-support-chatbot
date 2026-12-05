@@ -10,6 +10,7 @@ from app.output_guardrails import check_output
 from app.retrieval import KeywordRetriever, SearchResult, build_offline_retriever
 from app.handoff import create_handoff_summary
 from app.memory import Message
+from app.privacy import redact_sensitive_data
 
 
 @dataclass
@@ -38,7 +39,7 @@ class Chatbot:
                 "should_handoff": decision.reason in {"off_topic", "human_handoff_required"},
                 "handoff_reason": decision.reason,
             }
-            return self._with_handoff(result, history + [Message("user", message)])
+            return self._with_handoff(result, history + [Message("user", redact_sensitive_data(message))])
 
         results = self.retriever.search(message)
         if not results or results[0].score < self.confidence_threshold:
@@ -49,7 +50,7 @@ class Chatbot:
                 "should_handoff": True,
                 "handoff_reason": "low_retrieval_confidence",
             }
-            return self._with_handoff(result, history + [Message("user", message)])
+            return self._with_handoff(result, history + [Message("user", redact_sensitive_data(message))])
 
         best = results[0]
         generator = self.generator or ResponseGenerator(Settings())
@@ -63,7 +64,7 @@ class Chatbot:
                 "should_handoff": True,
                 "handoff_reason": output.reason,
             }
-            return self._with_handoff(result, history + [Message("user", message)])
+            return self._with_handoff(result, history + [Message("user", redact_sensitive_data(message))])
         return {
             "answer": output.answer,
             "sources": [{"title": best.title, "url": best.url}],

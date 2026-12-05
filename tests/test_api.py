@@ -35,3 +35,10 @@ def test_home_serves_interactive_chat_interface() -> None:
     assert response.status_code == 200
     assert "Safe Support Chatbot" in response.text
     assert "fetch('/chat'" in response.text
+
+
+def test_security_headers_are_present() -> None:
+    response = client.get("/health")
+
+    assert response.headers["x-content-type-options"] == "nosniff"
+    assert response.headers["x-frame-options"] == "DENY"

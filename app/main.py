@@ -2,18 +2,36 @@ import time
 from pathlib import Path
 
 from fastapi import FastAPI
+from fastapi import Request
+from fastapi.middleware.cors import CORSMiddleware
+from starlette.middleware.base import BaseHTTPMiddleware
 from fastapi.responses import FileResponse
 
 from app.chatbot import Chatbot
 from app.memory import ConversationMemory
 from app.models import ChatRequest, ChatResponse
 from app.observability import Metrics, configure_logging, new_request_id
+from app.privacy import redact_sensitive_data
 
 app = FastAPI(
     title="Safe Support Chatbot",
     description="A guarded customer-support chatbot backed by approved help-center content.",
     version="0.1.0",
 )
+
+
+class SecurityHeadersMiddleware(BaseHTTPMiddleware):
+    async def dispatch(self, request: Request, call_next):
+        response = await call_next(request)
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["X-Frame-Options"] = "DENY"
+        response.headers["Referrer-Policy"] = "no-referrer"
+        response.headers["Content-Security-Policy"] = "default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'"
+        return response
+
+
+app.add_middleware(SecurityHeadersMiddleware)
+app.add_middleware(CORSMiddleware, allow_origins=[], allow_methods=["GET", "POST"], allow_headers=["Content-Type"])
 
 CHATBOT = Chatbot.from_directory(Path(__file__).resolve().parents[1] / "data" / "help_articles")
 MEMORY = ConversationMemory()
@@ -45,8 +63,8 @@ def chat(request: ChatRequest) -> ChatResponse:
     conversation_id = request.conversation_id or "anonymous"
     history = MEMORY.get(conversation_id)
     result = CHATBOT.answer(request.message, history)
-    MEMORY.add(conversation_id, "user", request.message)
-    MEMORY.add(conversation_id, "assistant", result["answer"])
+    MEMORY.add(conversation_id, "user", redact_sensitive_data(request.message))
+    MEMORY.add(conversation_id, "assistant", redact_sensitive_data(result["answer"]))
     latency_ms = (time.perf_counter() - started) * 1000
     METRICS.record_chat(result, latency_ms)
     LOGGER.info("chat_completed", extra={"event": "chat_completed", "details": {

@@ -33,6 +33,8 @@ uvicorn app.main:app --reload
 - `POST /chat` — chatbot request endpoint
 - `GET /` — browser-based interactive chat interface
 
+Security defaults include strict response headers, bounded configuration values, and masking of common sensitive data before it enters conversation memory or handoff summaries.
+
 ## Build the local knowledge index
 
 ```powershell
