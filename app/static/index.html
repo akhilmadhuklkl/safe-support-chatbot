@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Safe Support Chatbot</title>
+  <style>
+    :root { font-family: Inter, system-ui, sans-serif; color: #172033; background: #f4f7fb; }
+    body { margin: 0; display: grid; place-items: center; min-height: 100vh; }
+    main { width: min(760px, 94vw); background: white; border: 1px solid #dbe3ef; border-radius: 16px; box-shadow: 0 12px 35px #17203314; overflow: hidden; }
+    header { padding: 24px; background: #172554; color: white; }
+    header h1 { margin: 0 0 6px; font-size: 1.35rem; } header p { margin: 0; color: #c7d2fe; }
+    #messages { min-height: 380px; max-height: 55vh; overflow: auto; padding: 20px; }
+    .message { margin: 12px 0; padding: 12px 14px; border-radius: 12px; white-space: pre-wrap; }
+    .user { margin-left: 18%; background: #e0e7ff; } .assistant { margin-right: 18%; background: #f1f5f9; }
+    .meta { margin-top: 8px; color: #64748b; font-size: .8rem; }
+    form { display: flex; gap: 10px; padding: 16px; border-top: 1px solid #e2e8f0; }
+    input { flex: 1; padding: 12px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 1rem; }
+    button { border: 0; border-radius: 10px; padding: 0 18px; background: #4f46e5; color: white; font-weight: 700; cursor: pointer; }
+    button:disabled { opacity: .6; cursor: wait; }
+  </style>
+</head>
+<body>
+  <main>
+    <header><h1>Safe Support Chatbot</h1><p>Answers from approved help articles with guardrails and human handoff.</p></header>
+    <section id="messages" aria-live="polite"></section>
+    <form id="chat-form"><input id="message" autocomplete="off" placeholder="Ask about passwords, billing, refunds..." required><button id="send">Send</button></form>
+  </main>
+  <script>
+    const conversationId = crypto.randomUUID();
+    const messages = document.getElementById('messages');
+    const input = document.getElementById('message');
+    const form = document.getElementById('chat-form');
+    const send = document.getElementById('send');
+    function addMessage(role, text, meta = '') {
+      const item = document.createElement('article'); item.className = `message ${role}`;
+      item.textContent = text;
+      if (meta) { const detail = document.createElement('div'); detail.className = 'meta'; detail.textContent = meta; item.appendChild(detail); }
+      messages.appendChild(item); messages.scrollTop = messages.scrollHeight;
+    }
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault(); const message = input.value.trim(); if (!message) return;
+      addMessage('user', message); input.value = ''; send.disabled = true;
+      try {
+        const response = await fetch('/chat', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({message, conversation_id: conversationId}) });
+        const data = await response.json();
+        const source = data.sources?.length ? `Source: ${data.sources[0].title}` : '';
+        const status = data.should_handoff ? `Human handoff: ${data.handoff_reason}` : `Confidence: ${data.confidence}`;
+        addMessage('assistant', data.answer, `${status}${source ? ' · ' + source : ''}`);
+      } catch (error) { addMessage('assistant', 'The support service is unavailable. Please try again.'); }
+      finally { send.disabled = false; input.focus(); }
+    });
+    addMessage('assistant', 'Hi! Ask me a support question to get started.');
+  </script>
+</body>
+</html>

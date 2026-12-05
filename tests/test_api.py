@@ -27,3 +27,11 @@ def test_metrics_endpoint_reports_chat_requests() -> None:
 
     assert response.status_code == 200
     assert "chat_requests" in response.json()
+
+
+def test_home_serves_interactive_chat_interface() -> None:
+    response = client.get("/")
+
+    assert response.status_code == 200
+    assert "Safe Support Chatbot" in response.text
+    assert "fetch('/chat'" in response.text

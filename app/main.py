@@ -2,6 +2,7 @@ import time
 from pathlib import Path
 
 from fastapi import FastAPI
+from fastapi.responses import FileResponse
 
 from app.chatbot import Chatbot
 from app.memory import ConversationMemory
@@ -18,6 +19,13 @@ CHATBOT = Chatbot.from_directory(Path(__file__).resolve().parents[1] / "data" / 
 MEMORY = ConversationMemory()
 METRICS = Metrics()
 LOGGER = configure_logging()
+
+UI_FILE = Path(__file__).parent / "static" / "index.html"
+
+
+@app.get("/", include_in_schema=False)
+def home() -> FileResponse:
+    return FileResponse(UI_FILE)
 
 
 @app.get("/health")
