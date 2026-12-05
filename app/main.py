@@ -1,18 +1,21 @@
 import time
 from pathlib import Path
 
-from fastapi import FastAPI, Request
+import json
+from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from starlette.middleware.base import BaseHTTPMiddleware
 
 from app.chatbot import Chatbot
-from app.config import get_cors_origins
+from app.auth import create_token, verify_token
+from app.config import get_cors_origins, get_settings
 from app.memory import ConversationMemory
-from app.models import ChatRequest, ChatResponse
+from app.models import ArticleRequest, ChatRequest, ChatResponse, FeedbackRequest, LoginRequest
 from app.observability import Metrics, configure_logging, new_request_id
 from app.privacy import redact_sensitive_data
+from app.storage import AppStorage
 
 app = FastAPI(
     title="Safe Support Chatbot",
@@ -44,6 +47,7 @@ app.add_middleware(
 CHATBOT = Chatbot.from_directory(Path(__file__).resolve().parents[1] / "data" / "help_articles")
 KNOWLEDGE_DIR = Path(__file__).resolve().parents[1] / "data" / "help_articles"
 MEMORY = ConversationMemory()
+STORAGE = AppStorage(Path(get_settings().database_path))
 METRICS = Metrics()
 LOGGER = configure_logging()
 
@@ -70,7 +74,63 @@ def readiness() -> dict[str, str | int]:
 
 @app.get("/metrics")
 def metrics() -> dict[str, float | int]:
-    return METRICS.snapshot()
+    return {**METRICS.snapshot(), "conversations": STORAGE.conversation_count()}
+
+
+@app.post("/auth/login")
+def login(request: LoginRequest) -> dict[str, str]:
+    settings = get_settings()
+    if not (request.username == settings.admin_username and
+            hmac_compare(request.password, settings.admin_password)):
+        raise HTTPException(status_code=401, detail="Invalid credentials")
+    return {"access_token": create_token(request.username, settings.auth_secret), "token_type": "bearer"}
+
+
+def hmac_compare(left: str, right: str) -> bool:
+    import hmac
+    return hmac.compare_digest(left, right)
+
+
+def require_admin(authorization: str | None = Header(default=None)) -> str:
+    if not authorization or not authorization.lower().startswith("bearer "):
+        raise HTTPException(status_code=401, detail="Admin authentication required")
+    username = verify_token(authorization[7:].strip(), get_settings().auth_secret)
+    if not username:
+        raise HTTPException(status_code=401, detail="Invalid or expired token")
+    return username
+
+
+@app.post("/feedback", status_code=201)
+def feedback(request: FeedbackRequest) -> dict[str, str]:
+    STORAGE.add_feedback(request.request_id, request.rating, redact_sensitive_data(request.comment or ""))
+    return {"status": "recorded"}
+
+
+@app.get("/admin/articles", dependencies=[Depends(require_admin)])
+def list_articles() -> list[dict[str, str]]:
+    articles = []
+    for path in sorted(KNOWLEDGE_DIR.rglob("*.md")):
+        articles.append({"slug": path.stem, "path": path.name, "content": path.read_text(encoding="utf-8")})
+    return articles
+
+
+@app.post("/admin/articles", status_code=201, dependencies=[Depends(require_admin)])
+def create_article(request: ArticleRequest) -> dict[str, str]:
+    slug = "-".join(request.title.lower().split())
+    path = KNOWLEDGE_DIR / f"{slug}.md"
+    path.write_text(f"---\ntitle: {request.title}\ncategory: {request.category}\nurl: {request.url or ''}\n---\n\n{request.content}\n", encoding="utf-8")
+    return {"slug": slug, "status": "created"}
+
+
+@app.put("/admin/articles/{slug}", dependencies=[Depends(require_admin)])
+def update_article(slug: str, request: ArticleRequest) -> dict[str, str]:
+    path = KNOWLEDGE_DIR / f"{slug}.md"
+    if not path.exists():
+        raise HTTPException(status_code=404, detail="Article not found")
+    path.write_text(f"---\ntitle: {request.title}\ncategory: {request.category}\nurl: {request.url or ''}\n---\n\n{request.content}\n", encoding="utf-8")
+    global CHATBOT
+    CHATBOT = Chatbot.from_directory(KNOWLEDGE_DIR)
+    return {"slug": slug, "status": "updated"}
 
 
 @app.exception_handler(RequestValidationError)
@@ -124,10 +184,12 @@ def chat(request: ChatRequest) -> ChatResponse:
     request_id = new_request_id()
     started = time.perf_counter()
     conversation_id = request.conversation_id or "anonymous"
-    history = MEMORY.get(conversation_id)
+    history = [type("Message", (), item)() for item in STORAGE.get_messages(conversation_id)] or MEMORY.get(conversation_id)
     result = CHATBOT.answer(request.message, history)
     MEMORY.add(conversation_id, "user", redact_sensitive_data(request.message))
     MEMORY.add(conversation_id, "assistant", redact_sensitive_data(result["answer"]))
+    STORAGE.add_message(conversation_id, "user", redact_sensitive_data(request.message))
+    STORAGE.add_message(conversation_id, "assistant", redact_sensitive_data(result["answer"]))
     latency_ms = (time.perf_counter() - started) * 1000
     METRICS.record_chat(result, latency_ms)
     LOGGER.info(
@@ -145,3 +207,14 @@ def chat(request: ChatRequest) -> ChatResponse:
         },
     )
     return ChatResponse(request_id=request_id, **result)
+
+
+@app.post("/chat/stream")
+def chat_stream(request: ChatRequest):
+    response = chat(request)
+    payload = json.dumps(response.model_dump())
+    def events():
+        for index in range(0, len(payload), 80):
+            yield f"data: {payload[index:index + 80]}\n\n"
+        yield "data: [DONE]\n\n"
+    return StreamingResponse(events(), media_type="text/event-stream", headers={"Cache-Control": "no-cache"})
