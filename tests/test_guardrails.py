@@ -20,3 +20,10 @@ def test_blocks_off_topic_request() -> None:
 
     assert decision.allowed is False
     assert decision.reason == "off_topic"
+
+
+def test_routes_explicit_human_request_to_handoff() -> None:
+    decision = check_input("My issue is complicated and I need a human agent")
+
+    assert decision.allowed is False
+    assert decision.reason == "human_handoff_required"

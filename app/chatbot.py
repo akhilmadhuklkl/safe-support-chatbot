@@ -35,7 +35,7 @@ class Chatbot:
                 "answer": self._refusal(decision.reason),
                 "sources": [],
                 "confidence": 0.0,
-                "should_handoff": decision.reason == "off_topic",
+                "should_handoff": decision.reason in {"off_topic", "human_handoff_required"},
                 "handoff_reason": decision.reason,
             }
             return self._with_handoff(result, history + [Message("user", message)])
@@ -91,5 +91,6 @@ class Chatbot:
             "unsafe_request": "I cannot help with unsafe requests or access to another person’s information.",
             "prompt_injection": "I can only follow the support assistant’s approved instructions.",
             "off_topic": "I can only help with account, billing, subscription, and product-support questions.",
+            "human_handoff_required": "This request needs review from a support representative. I can prepare a handoff summary.",
         }
         return messages.get(reason, "I cannot help with that request.")
