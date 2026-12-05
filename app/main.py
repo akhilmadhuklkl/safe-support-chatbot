@@ -8,6 +8,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from starlette.middleware.base import BaseHTTPMiddleware
 
 from app.chatbot import Chatbot
+from app.config import get_cors_origins
 from app.memory import ConversationMemory
 from app.models import ChatRequest, ChatResponse
 from app.observability import Metrics, configure_logging, new_request_id
@@ -34,7 +35,10 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
 
 app.add_middleware(SecurityHeadersMiddleware)
 app.add_middleware(
-    CORSMiddleware, allow_origins=[], allow_methods=["GET", "POST"], allow_headers=["Content-Type"]
+    CORSMiddleware,
+    allow_origins=get_cors_origins(),
+    allow_methods=["GET", "POST"],
+    allow_headers=["Content-Type"],
 )
 
 CHATBOT = Chatbot.from_directory(Path(__file__).resolve().parents[1] / "data" / "help_articles")

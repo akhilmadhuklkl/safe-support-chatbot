@@ -26,6 +26,27 @@ Copy-Item .env.example .env
 uvicorn app.main:app --reload
 ```
 
+## Run the full-stack application
+
+Start the backend in one terminal:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -e ".[dev]"
+uvicorn app.main:app --reload --port 8000
+```
+
+Start the React frontend in a second terminal:
+
+```powershell
+cd frontend
+npm install
+npm run dev
+```
+
+Open `http://localhost:5173`. The frontend uses `VITE_API_URL` when provided and otherwise connects to `http://localhost:8000`.
+
 ## API
 
 - `GET /health` — service health check
