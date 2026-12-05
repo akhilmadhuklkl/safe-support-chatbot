@@ -11,19 +11,28 @@ export default function App() {
   const [messages, setMessages] = useState<Message[]>([{ role: 'assistant', text: 'Hi! I’m your support copilot. Ask about accounts, billing, refunds, or subscriptions.', response: undefined }])
   const [input, setInput] = useState('')
   const [loading, setLoading] = useState(false)
+  const [loadingStage, setLoadingStage] = useState(0)
   const [online, setOnline] = useState(false)
 
   useEffect(() => { getHealth().then(setOnline) }, [])
 
   async function submit(value = input) {
     const message = value.trim(); if (!message || loading) return
-    setMessages(current => [...current, { role: 'user', text: message }]); setInput(''); setLoading(true)
+    setMessages(current => [...current, { role: 'user', text: message }]); setInput(''); setLoading(true); setLoadingStage(0)
     try {
-      const response = await sendMessage(message, conversationId)
+      const responsePromise = sendMessage(message, conversationId)
+      const minimumAnalysisTime = new Promise(resolve => window.setTimeout(resolve, 1800))
+      const response = await Promise.all([responsePromise, minimumAnalysisTime]).then(([result]) => result)
       setMessages(current => [...current, { role: 'assistant', text: response.answer, response }])
     } catch { setMessages(current => [...current, { role: 'assistant', text: 'I could not reach the support service. Please check that the backend is running.' }]) }
-    finally { setLoading(false) }
+    finally { setLoading(false); setLoadingStage(0) }
   }
+
+  useEffect(() => {
+    if (!loading) return
+    const timer = window.setInterval(() => setLoadingStage(stage => (stage + 1) % 3), 600)
+    return () => window.clearInterval(timer)
+  }, [loading])
 
   return <div className="shell">
     <aside className="sidebar">
@@ -36,7 +45,7 @@ export default function App() {
       <header className="topbar"><div><p className="kicker">CUSTOMER SUPPORT / AI ASSISTANT</p><h1>How can we help?</h1></div><div className="top-status"><span className={`dot ${online ? 'online' : ''}`} /> {online ? 'Live' : 'Offline'}</div></header>
       <section className="chat-panel">
         <div className="conversation-head"><div><strong>Support conversation</strong><small>Answers are backed by approved help articles</small></div><MessageCircle size={19} /></div>
-        <div className="messages">{messages.map((message, index) => <MessageBubble key={index} message={message} />)}{loading && <div className="message-row"><div className="avatar ai"><Bot size={17} /></div><div className="bubble typing"><i /><i /><i /></div></div>}</div>
+        <div className="messages">{messages.map((message, index) => <MessageBubble key={index} message={message} />)}{loading && <div className="message-row"><div className="avatar ai"><Bot size={17} /></div><div className="bubble typing"><div className="typing-dots"><i /><i /><i /></div><span className="loading-label">{['Analyzing your question', 'Searching approved knowledge', 'Preparing the best answer'][loadingStage]}<b>...</b></span></div></div>}</div>
         <div className="composer-area"><div className="prompt-row">{prompts.map(prompt => <button key={prompt} onClick={() => submit(prompt)} disabled={loading}><CircleHelp size={14} />{prompt}</button>)}</div><form onSubmit={event => { event.preventDefault(); submit() }} className="composer"><input value={input} onChange={event => setInput(event.target.value)} placeholder="Describe your support question..." disabled={loading} /><button aria-label="Send message" disabled={loading || !input.trim()}><Send size={18} /></button></form><small className="composer-note"><ShieldCheck size={13} /> Your conversation is handled with privacy-aware guardrails.</small></div>
       </section>
     </main>
