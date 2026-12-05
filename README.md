@@ -50,6 +50,14 @@ python -m scripts.index_chroma
 
 When ChromaDB is unavailable, the application can still use the deterministic offline keyword retriever for development and tests.
 
+## Run evaluation
+
+```powershell
+python -m scripts.evaluate
+```
+
+The evaluator runs 20 normal and 20 tricky questions and reports answer accuracy, refusal accuracy, handoff accuracy, unsafe outputs, and average latency.
+
 ## Safety note
 
 This project is designed to answer only from an approved support knowledge base. It should not be used for production customer data until security, privacy, and evaluation requirements are completed.

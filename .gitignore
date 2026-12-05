@@ -10,5 +10,6 @@ __pycache__/
 storage/chroma/
 storage/logs/
 storage/chunks.jsonl
+storage/evaluation-results.json
 *.db
 .DS_Store
