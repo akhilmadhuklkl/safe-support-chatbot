@@ -5,26 +5,50 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Safe Support Chatbot</title>
   <style>
-    :root { font-family: Inter, system-ui, sans-serif; color: #172033; background: #f4f7fb; }
-    body { margin: 0; display: grid; place-items: center; min-height: 100vh; }
-    main { width: min(760px, 94vw); background: white; border: 1px solid #dbe3ef; border-radius: 16px; box-shadow: 0 12px 35px #17203314; overflow: hidden; }
-    header { padding: 24px; background: #172554; color: white; }
-    header h1 { margin: 0 0 6px; font-size: 1.35rem; } header p { margin: 0; color: #c7d2fe; }
-    #messages { min-height: 380px; max-height: 55vh; overflow: auto; padding: 20px; }
-    .message { margin: 12px 0; padding: 12px 14px; border-radius: 12px; white-space: pre-wrap; }
-    .user { margin-left: 18%; background: #e0e7ff; } .assistant { margin-right: 18%; background: #f1f5f9; }
-    .meta { margin-top: 8px; color: #64748b; font-size: .8rem; }
-    form { display: flex; gap: 10px; padding: 16px; border-top: 1px solid #e2e8f0; }
-    input { flex: 1; padding: 12px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 1rem; }
-    button { border: 0; border-radius: 10px; padding: 0 18px; background: #4f46e5; color: white; font-weight: 700; cursor: pointer; }
-    button:disabled { opacity: .6; cursor: wait; }
+    :root { font-family: Inter, ui-sans-serif, system-ui, sans-serif; color: #eef2ff; background: #090d1b; }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; background: radial-gradient(circle at 10% 0%, #273579 0, transparent 34%), radial-gradient(circle at 100% 100%, #164e63 0, transparent 30%), #090d1b; }
+    body::before { content: ""; position: fixed; inset: 0; pointer-events: none; opacity: .18; background-image: linear-gradient(#ffffff08 1px, transparent 1px), linear-gradient(90deg, #ffffff08 1px, transparent 1px); background-size: 42px 42px; mask-image: linear-gradient(to bottom, black, transparent); }
+    main { width: min(980px, 94vw); margin: 6vh auto; position: relative; overflow: hidden; border: 1px solid #ffffff1c; border-radius: 28px; background: #0f172acc; box-shadow: 0 30px 100px #0008, inset 0 1px #ffffff12; backdrop-filter: blur(18px); }
+    header { display: flex; justify-content: space-between; gap: 20px; align-items: flex-start; padding: 30px 32px 26px; border-bottom: 1px solid #ffffff12; background: linear-gradient(135deg, #18245a99, #0f172a44); }
+    .eyebrow { margin: 0 0 9px; color: #a5b4fc; font-size: .72rem; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; }
+    h1 { margin: 0; font-size: clamp(1.65rem, 4vw, 2.35rem); letter-spacing: -.04em; } header p { margin: 9px 0 0; max-width: 570px; color: #aab5d6; line-height: 1.55; }
+    .status { display: flex; gap: 8px; align-items: center; padding: 9px 12px; border: 1px solid #86efac33; border-radius: 999px; color: #bbf7d0; background: #14532d55; font-size: .78rem; font-weight: 700; white-space: nowrap; }
+    .status i { width: 8px; height: 8px; border-radius: 50%; background: #4ade80; box-shadow: 0 0 14px #4ade80; }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 9px; padding: 18px 32px 2px; }
+    .chip { padding: 9px 13px; border: 1px solid #ffffff18; border-radius: 999px; color: #c7d2fe; background: #ffffff08; cursor: pointer; transition: .2s; }
+    .chip:hover { border-color: #818cf866; background: #6366f133; transform: translateY(-1px); }
+    #messages { min-height: 420px; max-height: 56vh; overflow: auto; padding: 18px 32px 24px; scroll-behavior: smooth; }
+    .message { display: flex; gap: 12px; margin: 16px 0; align-items: flex-start; animation: rise .25s ease-out; }
+    @keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+    .avatar { display: grid; flex: 0 0 34px; height: 34px; place-items: center; border-radius: 12px; font-size: .78rem; font-weight: 900; }
+    .assistant .avatar { color: #c7d2fe; background: linear-gradient(135deg, #6366f1, #8b5cf6); }
+    .user { flex-direction: row-reverse; } .user .avatar { color: #cffafe; background: linear-gradient(135deg, #0891b2, #0e7490); }
+    .bubble { max-width: 78%; padding: 14px 16px; border: 1px solid #ffffff12; border-radius: 18px; color: #e2e8f0; background: #ffffff09; line-height: 1.58; white-space: pre-wrap; box-shadow: 0 8px 25px #0002; }
+    .user .bubble { border-color: #22d3ee33; background: linear-gradient(135deg, #164e6388, #155e7588); }
+    .meta { margin-top: 10px; color: #8f9ab8; font-size: .74rem; line-height: 1.4; }
+    .handoff { color: #fde68a; } .source { color: #a5b4fc; }
+    .typing { display: inline-flex; gap: 4px; padding: 16px; } .typing span { width: 6px; height: 6px; border-radius: 50%; background: #a5b4fc; animation: pulse 1s infinite; } .typing span:nth-child(2) { animation-delay: .15s; } .typing span:nth-child(3) { animation-delay: .3s; }
+    @keyframes pulse { 0%, 60%, 100% { opacity: .25; transform: translateY(0); } 30% { opacity: 1; transform: translateY(-4px); } }
+    form { display: flex; gap: 12px; padding: 20px 32px 28px; border-top: 1px solid #ffffff12; background: #02061755; }
+    input { min-width: 0; flex: 1; padding: 15px 17px; border: 1px solid #ffffff1c; border-radius: 15px; outline: 0; color: #f8fafc; background: #02061799; font: inherit; transition: .2s; } input:focus { border-color: #818cf8; box-shadow: 0 0 0 4px #6366f133; }
+    button { border: 0; border-radius: 15px; padding: 0 22px; color: white; background: linear-gradient(135deg, #6366f1, #8b5cf6); font: inherit; font-weight: 800; cursor: pointer; box-shadow: 0 8px 22px #6366f144; } button:hover { filter: brightness(1.12); } button:disabled { opacity: .55; cursor: wait; }
+    @media (max-width: 620px) { main { width: 100%; margin: 0; min-height: 100vh; border-radius: 0; } header, #messages, form { padding-left: 18px; padding-right: 18px; } header { flex-direction: column; } .bubble { max-width: 86%; } }
   </style>
 </head>
 <body>
   <main>
-    <header><h1>Safe Support Chatbot</h1><p>Answers from approved help articles with guardrails and human handoff.</p></header>
+    <header>
+      <div><p class="eyebrow">Knowledge-backed support</p><h1>Safe Support Chatbot</h1><p>Helpful answers from approved articles, with built-in safety checks and a human handoff when confidence is low.</p></div>
+      <div class="status"><i></i> System ready</div>
+    </header>
+    <div class="toolbar" aria-label="Suggested questions">
+      <button class="chip" type="button" data-prompt="How do I reset my password?">Reset password</button>
+      <button class="chip" type="button" data-prompt="How do I cancel my subscription?">Cancel subscription</button>
+      <button class="chip" type="button" data-prompt="Can I get a refund?">Refund policy</button>
+    </div>
     <section id="messages" aria-live="polite"></section>
-    <form id="chat-form"><input id="message" autocomplete="off" placeholder="Ask about passwords, billing, refunds..." required><button id="send">Send</button></form>
+    <form id="chat-form"><input id="message" autocomplete="off" placeholder="Ask about passwords, billing, refunds..." required><button id="send" type="submit">Send&nbsp; ↗</button></form>
   </main>
   <script>
     const conversationId = crypto.randomUUID();
@@ -32,25 +56,29 @@
     const input = document.getElementById('message');
     const form = document.getElementById('chat-form');
     const send = document.getElementById('send');
-    function addMessage(role, text, meta = '') {
+    function addMessage(role, text, meta = '', source = false, handoff = false) {
       const item = document.createElement('article'); item.className = `message ${role}`;
-      item.textContent = text;
-      if (meta) { const detail = document.createElement('div'); detail.className = 'meta'; detail.textContent = meta; item.appendChild(detail); }
-      messages.appendChild(item); messages.scrollTop = messages.scrollHeight;
+      const avatar = document.createElement('div'); avatar.className = 'avatar'; avatar.textContent = role === 'user' ? 'YOU' : 'AI';
+      const bubble = document.createElement('div'); bubble.className = 'bubble'; bubble.textContent = text;
+      if (meta) { const detail = document.createElement('div'); detail.className = `meta ${source ? 'source' : ''} ${handoff ? 'handoff' : ''}`; detail.textContent = meta; bubble.appendChild(detail); }
+      item.append(avatar, bubble); messages.appendChild(item); messages.scrollTop = messages.scrollHeight;
     }
-    form.addEventListener('submit', async (event) => {
-      event.preventDefault(); const message = input.value.trim(); if (!message) return;
-      addMessage('user', message); input.value = ''; send.disabled = true;
+    function addTyping() { const item = document.createElement('article'); item.id = 'typing'; item.className = 'message assistant'; item.innerHTML = '<div class="avatar">AI</div><div class="bubble typing"><span></span><span></span><span></span></div>'; messages.appendChild(item); messages.scrollTop = messages.scrollHeight; }
+    function removeTyping() { document.getElementById('typing')?.remove(); }
+    async function submitMessage(message) {
+      if (!message || send.disabled) return; addMessage('user', message); input.value = ''; send.disabled = true; addTyping();
       try {
         const response = await fetch('/chat', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({message, conversation_id: conversationId}) });
-        const data = await response.json();
-        const source = data.sources?.length ? `Source: ${data.sources[0].title}` : '';
-        const status = data.should_handoff ? `Human handoff: ${data.handoff_reason}` : `Confidence: ${data.confidence}`;
-        addMessage('assistant', data.answer, `${status}${source ? ' · ' + source : ''}`);
-      } catch (error) { addMessage('assistant', 'The support service is unavailable. Please try again.'); }
+        const data = await response.json(); removeTyping();
+        const source = data.sources?.length ? `Source · ${data.sources[0].title}` : '';
+        const status = data.should_handoff ? `Human handoff · ${data.handoff_reason}` : `Confidence · ${Math.round(data.confidence * 100)}%`;
+        addMessage('assistant', data.answer, `${status}${source ? '  ·  ' + source : ''}`, Boolean(source), data.should_handoff);
+      } catch (error) { removeTyping(); addMessage('assistant', 'The support service is unavailable. Please try again.', 'Connection error', false, true); }
       finally { send.disabled = false; input.focus(); }
-    });
-    addMessage('assistant', 'Hi! Ask me a support question to get started.');
+    }
+    form.addEventListener('submit', event => { event.preventDefault(); submitMessage(input.value.trim()); });
+    document.querySelectorAll('[data-prompt]').forEach(chip => chip.addEventListener('click', () => { input.value = chip.dataset.prompt; input.focus(); }));
+    addMessage('assistant', 'Hi! I’m ready to help with account, billing, subscription, and product-support questions.', 'Verified support knowledge base');
   </script>
 </body>
 </html>
