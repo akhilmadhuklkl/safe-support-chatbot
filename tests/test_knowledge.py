@@ -2,7 +2,6 @@ from pathlib import Path
 
 from app.knowledge import chunk_article, load_chunks, parse_article
 
-
 DATA_DIR = Path(__file__).parents[1] / "data" / "help_articles"
 
 

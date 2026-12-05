@@ -38,6 +38,8 @@ Security defaults include strict response headers, bounded configuration values,
 
 API failures return a stable error shape with a request ID. Internal exception details are kept in server logs and are never returned to clients.
 
+GitHub Actions runs the test suite on every push and pull request for Python 3.11 and 3.12.
+
 ## Build the local knowledge index
 
 ```powershell

@@ -3,7 +3,6 @@ from pathlib import Path
 from app.chatbot import Chatbot
 from app.evaluation import evaluate_dataset
 
-
 ROOT = Path(__file__).parents[1]
 
 

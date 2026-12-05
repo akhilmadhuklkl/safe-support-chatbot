@@ -3,14 +3,14 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 
-from app.guardrails import check_input
 from app.config import Settings, get_settings
 from app.generation import ResponseGenerator
-from app.output_guardrails import check_output
-from app.retrieval import KeywordRetriever, SearchResult, build_offline_retriever
+from app.guardrails import check_input
 from app.handoff import create_handoff_summary
 from app.memory import Message
+from app.output_guardrails import check_output
 from app.privacy import redact_sensitive_data
+from app.retrieval import KeywordRetriever, build_offline_retriever
 
 
 @dataclass
@@ -20,7 +20,7 @@ class Chatbot:
     generator: ResponseGenerator | None = None
 
     @classmethod
-    def from_directory(cls, source_directory: Path) -> "Chatbot":
+    def from_directory(cls, source_directory: Path) -> Chatbot:
         settings = get_settings()
         return cls(
             build_offline_retriever(source_directory),
@@ -39,7 +39,9 @@ class Chatbot:
                 "should_handoff": decision.reason in {"off_topic", "human_handoff_required"},
                 "handoff_reason": decision.reason,
             }
-            return self._with_handoff(result, history + [Message("user", redact_sensitive_data(message))])
+            return self._with_handoff(
+                result, history + [Message("user", redact_sensitive_data(message))]
+            )
 
         results = self.retriever.search(message)
         if not results or results[0].score < self.confidence_threshold:
@@ -50,7 +52,9 @@ class Chatbot:
                 "should_handoff": True,
                 "handoff_reason": "low_retrieval_confidence",
             }
-            return self._with_handoff(result, history + [Message("user", redact_sensitive_data(message))])
+            return self._with_handoff(
+                result, history + [Message("user", redact_sensitive_data(message))]
+            )
 
         best = results[0]
         generator = self.generator or ResponseGenerator(Settings())
@@ -64,7 +68,9 @@ class Chatbot:
                 "should_handoff": True,
                 "handoff_reason": output.reason,
             }
-            return self._with_handoff(result, history + [Message("user", redact_sensitive_data(message))])
+            return self._with_handoff(
+                result, history + [Message("user", redact_sensitive_data(message))]
+            )
         return {
             "answer": output.answer,
             "sources": [{"title": best.title, "url": best.url}],

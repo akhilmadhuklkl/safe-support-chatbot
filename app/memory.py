@@ -17,7 +17,7 @@ class ConversationMemory:
     def add(self, conversation_id: str, role: str, content: str) -> None:
         messages = self._conversations.setdefault(conversation_id, [])
         messages.append(Message(role, content))
-        del messages[:-self.max_messages]
+        del messages[: -self.max_messages]
 
     def get(self, conversation_id: str) -> list[Message]:
         return list(self._conversations.get(conversation_id, []))

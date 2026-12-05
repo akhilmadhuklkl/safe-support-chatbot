@@ -2,7 +2,6 @@ from pathlib import Path
 
 from app.chatbot import Chatbot
 
-
 CHATBOT = Chatbot.from_directory(Path(__file__).parents[1] / "data" / "help_articles")
 
 

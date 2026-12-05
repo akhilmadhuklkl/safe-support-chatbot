@@ -2,7 +2,6 @@ from pathlib import Path
 
 from app.retrieval import KeywordRetriever, build_offline_retriever
 
-
 DATA_DIR = Path(__file__).parents[1] / "data" / "help_articles"
 
 

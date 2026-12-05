@@ -21,9 +21,13 @@ SENSITIVE_PATTERNS = (
 
 def check_output(answer: str, source: SearchResult) -> OutputDecision:
     if not answer.strip():
-        return OutputDecision(False, "I could not generate a safe answer from the help article.", "empty_output")
+        return OutputDecision(
+            False, "I could not generate a safe answer from the help article.", "empty_output"
+        )
     if any(re.search(pattern, answer, re.IGNORECASE) for pattern in SENSITIVE_PATTERNS):
-        return OutputDecision(False, "I cannot provide sensitive or private information.", "sensitive_output")
+        return OutputDecision(
+            False, "I cannot provide sensitive or private information.", "sensitive_output"
+        )
     if source.title.lower() not in answer.lower():
         return OutputDecision(
             False,

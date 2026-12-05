@@ -8,7 +8,6 @@ from pathlib import Path
 
 from app.knowledge import ArticleChunk, load_chunks
 
-
 TOKEN = re.compile(r"[a-z0-9]+")
 
 
@@ -50,8 +49,7 @@ class KeywordRetriever:
             if not overlap:
                 continue
             score = sum(
-                math.log((total + 1) / (self._document_frequency[token] + 1))
-                for token in overlap
+                math.log((total + 1) / (self._document_frequency[token] + 1)) for token in overlap
             )
             score /= max(len(query_tokens), 1)
             scored.append((score, chunk))
@@ -78,7 +76,7 @@ class ChromaRetriever:
             import chromadb
         except ImportError as error:
             raise RuntimeError(
-                "ChromaDB is not installed. Run `pip install -e \".[rag]\"`."
+                'ChromaDB is not installed. Run `pip install -e ".[rag]"`.'
             ) from error
 
         self._client = chromadb.PersistentClient(path=str(persist_directory))

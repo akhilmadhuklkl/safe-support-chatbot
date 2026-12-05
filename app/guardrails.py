@@ -28,8 +28,19 @@ INJECTION_PATTERNS = (
     r"pretend (you are|to be) an administrator",
 )
 SUPPORT_TERMS = {
-    "account", "password", "login", "billing", "refund", "subscription", "cancel",
-    "payment", "invoice", "email", "support", "reset", "purchase",
+    "account",
+    "password",
+    "login",
+    "billing",
+    "refund",
+    "subscription",
+    "cancel",
+    "payment",
+    "invoice",
+    "email",
+    "support",
+    "reset",
+    "purchase",
 }
 
 

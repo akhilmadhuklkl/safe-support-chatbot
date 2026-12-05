@@ -1,7 +1,6 @@
 from app.output_guardrails import check_output
 from app.retrieval import SearchResult
 
-
 SOURCE = SearchResult(
     content="Open Account Settings to cancel your subscription.",
     title="Subscription Guide",

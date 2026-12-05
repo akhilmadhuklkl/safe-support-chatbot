@@ -11,7 +11,9 @@ def test_request_ids_are_short_and_unique() -> None:
 
 def test_metrics_track_handoffs_and_latency() -> None:
     metrics = Metrics()
-    metrics.record_chat({"should_handoff": True, "handoff_reason": "off_topic", "sources": []}, 12.5)
+    metrics.record_chat(
+        {"should_handoff": True, "handoff_reason": "off_topic", "sources": []}, 12.5
+    )
 
     snapshot = metrics.snapshot()
 

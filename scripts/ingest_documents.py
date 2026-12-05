@@ -5,7 +5,6 @@ from pathlib import Path
 
 from app.knowledge import load_chunks
 
-
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE_DIR = ROOT / "data" / "help_articles"
 OUTPUT_FILE = ROOT / "storage" / "chunks.jsonl"
