@@ -17,3 +17,4 @@ class ChatResponse(BaseModel):
     confidence: float = Field(ge=0.0, le=1.0)
     should_handoff: bool
     handoff_reason: str | None = None
+    handoff_summary: dict[str, str] | None = None

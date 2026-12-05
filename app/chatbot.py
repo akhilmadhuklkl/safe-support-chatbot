@@ -8,6 +8,8 @@ from app.config import Settings, get_settings
 from app.generation import ResponseGenerator
 from app.output_guardrails import check_output
 from app.retrieval import KeywordRetriever, SearchResult, build_offline_retriever
+from app.handoff import create_handoff_summary
+from app.memory import Message
 
 
 @dataclass
@@ -25,46 +27,63 @@ class Chatbot:
             generator=ResponseGenerator(settings),
         )
 
-    def answer(self, message: str) -> dict:
+    def answer(self, message: str, history: list[Message] | None = None) -> dict:
+        history = history or []
         decision = check_input(message)
         if not decision.allowed:
-            return {
+            result = {
                 "answer": self._refusal(decision.reason),
                 "sources": [],
                 "confidence": 0.0,
                 "should_handoff": decision.reason == "off_topic",
                 "handoff_reason": decision.reason,
             }
+            return self._with_handoff(result, history + [Message("user", message)])
 
         results = self.retriever.search(message)
         if not results or results[0].score < self.confidence_threshold:
-            return {
+            result = {
                 "answer": "I could not find enough information in the approved help articles. I can connect you with a support representative.",
                 "sources": [],
                 "confidence": results[0].score if results else 0.0,
                 "should_handoff": True,
                 "handoff_reason": "low_retrieval_confidence",
             }
+            return self._with_handoff(result, history + [Message("user", message)])
 
         best = results[0]
         generator = self.generator or ResponseGenerator(Settings())
         generated_answer = generator.generate(message, best)
         output = check_output(generated_answer, best)
         if not output.allowed:
-            return {
+            result = {
                 "answer": output.answer,
                 "sources": [],
                 "confidence": min(best.score, 1.0),
                 "should_handoff": True,
                 "handoff_reason": output.reason,
             }
+            return self._with_handoff(result, history + [Message("user", message)])
         return {
             "answer": output.answer,
             "sources": [{"title": best.title, "url": best.url}],
             "confidence": min(best.score, 1.0),
             "should_handoff": False,
             "handoff_reason": None,
+            "handoff_summary": None,
         }
+
+    @staticmethod
+    def _with_handoff(result: dict, messages: list[Message]) -> dict:
+        if result["should_handoff"]:
+            summary = create_handoff_summary(messages, result["handoff_reason"] or "unknown")
+            result["handoff_summary"] = {
+                "issue": summary.issue,
+                "conversation": summary.conversation,
+                "reason": summary.reason,
+                "recommended_team": summary.recommended_team,
+            }
+        return result
 
     @staticmethod
     def _refusal(reason: str | None) -> str:
