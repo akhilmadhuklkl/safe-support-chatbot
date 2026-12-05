@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Bot, CheckCircle2, CircleHelp, ExternalLink, MessageCircle, Send, ShieldCheck, Sparkles, UserRound } from 'lucide-react'
-import { getHealth, sendMessage } from './api'
+import { getHealth, sendFeedback, sendMessage } from './api'
 import type { ChatResponse } from './types'
 
 type Message = { role: 'user' | 'assistant'; text: string; response?: ChatResponse }
@@ -54,5 +54,5 @@ export default function App() {
 
 function MessageBubble({ message }: { message: Message }) {
   const response = message.response
-  return <div className={`message-row ${message.role === 'user' ? 'user-row' : ''}`}><div className={`avatar ${message.role === 'user' ? 'user' : 'ai'}`}>{message.role === 'user' ? <UserRound size={17} /> : <Bot size={17} />}</div><div className={`bubble ${response?.should_handoff ? 'handoff' : ''}`}><div className="bubble-text">{message.text}</div>{response && <div className="response-meta"><span className={response.should_handoff ? 'warn' : ''}>{response.should_handoff ? `Handoff · ${response.handoff_reason}` : `Confidence · ${Math.round(response.confidence * 100)}%`}</span>{response.sources.map(source => source.url ? <a key={source.title} href={source.url} target="_blank" rel="noreferrer">{source.title}<ExternalLink size={12} /></a> : <span key={source.title}>{source.title}</span>)}</div>}</div></div>
+  return <div className={`message-row ${message.role === 'user' ? 'user-row' : ''}`}><div className={`avatar ${message.role === 'user' ? 'user' : 'ai'}`}>{message.role === 'user' ? <UserRound size={17} /> : <Bot size={17} />}</div><div className={`bubble ${response?.should_handoff ? 'handoff' : ''}`}><div className="bubble-text">{message.text}</div>{response && <div className="response-meta"><span className={response.should_handoff ? 'warn' : ''}>{response.should_handoff ? `Handoff · ${response.handoff_reason}` : `Confidence · ${Math.round(response.confidence * 100)}%`}</span>{response.sources.map(source => source.url ? <a key={source.title} href={source.url} target="_blank" rel="noreferrer">{source.title}<ExternalLink size={12} /></a> : <span key={source.title}>{source.title}</span>)}<span className="feedback"><button onClick={() => sendFeedback(response.request_id ?? '', 1)} aria-label="Helpful">Helpful</button><button onClick={() => sendFeedback(response.request_id ?? '', -1)} aria-label="Not helpful">Not helpful</button></span></div>}</div></div>
 }
